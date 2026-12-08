@@ -152,13 +152,14 @@ button,input,select{font:inherit;font-size:16px}button{cursor:pointer}
 const SKUS=["Abu-20cm","Biru-20cm","Biru-50cm","Abu-50cm","Biru-100cm","Abu-100cm","2Pcs-Biru-50cm","2Pcs-Biru-20cm","2Pcs-Biru-100cm","2Pcs-Abu-50cm","2Pcs-Abu-20cm","2Pcs-Abu-100cm","5Pcs-Biru-50cm","5Pcs-Biru-20cm","5Pcs-Biru-100cm","5Pcs-Abu-50cm","5Pcs-Abu-20cm","5Pcs-Abu-100cm","10Pcs-Biru-50cm","10Pcs-Biru-20cm","10Pcs-Biru-100cm","10Pcs-Abu-50cm","10Pcs-Abu-20cm","10Pcs-Abu-100cm","30Pcs-Biru-50cm","30Pcs-Biru-20cm","30Pcs-Biru-100cm","30Pcs-Abu-50cm","30Pcs-Abu-20cm","30Pcs-Abu-100cm"];
 const BASES=["Abu-20cm","Abu-50cm","Abu-100cm","Biru-20cm","Biru-50cm","Biru-100cm"];
 const STORES={shopee_uroof:{label:"Shopee · uroof.id",pf:"shopee"},shopee_homebox7:{label:"Shopee · homebox7",pf:"shopee"},shopee_sevenblue:{label:"Shopee · SevenBlue",pf:"shopee"},tiktok_homebox:{label:"TikTok Shop",pf:"tiktok"}};
-const COLS={order:["No. Pesanan","Order ID","Order No."],status:["Status Pesanan","Order Status","Order Substatus"],sku:["Nomor Referensi SKU","Seller SKU","SKU Induk","SKU"],qty:["Jumlah","Quantity","Qty"]};
+const COLS={order:["No. Pesanan","Order ID","Order No."],status:["Status Pesanan","Order Status","Order Substatus"],sku:["Nomor Referensi SKU","Seller SKU","SKU Induk","SKU"],qty:["Jumlah","Quantity","Qty"],var:["Nama Variasi","Variation"]};
 const ACTIVE={shopee:["Perlu Dikirim","Dikirim","Sedang Dikirim","Selesai","Pengembalian Dana/Barang"],tiktok:["Awaiting Shipment","Awaiting Collection","To ship","Shipped","In Transit","Delivered","Completed","Returned"]};
 const CANCEL={shopee:["Batal","Dibatalkan"],tiktok:["Cancelled","Canceled"]};
 const TYPES={SAMPLE:{l:"Sample",d:"to affiliator",s:-1},RETURN:{l:"Return",d:"package arrived",s:1},RESTOCK:{l:"Restock",d:"new stock in",s:1},ADJUST:{l:"Adjust",d:"correction",s:0}};
 const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const low=s=>String(s).trim().toLowerCase();
 const parseSku=s=>{s=String(s??"").trim();const m=s.match(/^(\d+)\s*pcs-(.+)$/i);return m?[m[2],+m[1]]:[s,1]};
+const fromVar=v=>{v=low(v||"");const c=/biru/.test(v)?"Biru":/\babu/.test(v)?"Abu":null,w=v.match(/(20|50|100)\s*(?:cm)?\s*[x*]/),L=v.match(/[x*]\s*(\d+(?:[.,]\d+)?)\s*m\b/);return c&&w&&L?[`${c}-${w[1]}cm`,parseFloat(L[1].replace(",","."))]:null};
 const looksLakban=s=>/\b(abu|biru)\b|\d+\s*cm|pcs-/i.test(String(s||""));
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const sid=s=>s.replace(/[^A-Za-z0-9_-]/g,"_").slice(0,140);
@@ -169,7 +170,7 @@ let db=null,S={start:null,low:20,demo:false},orders=new Map(),manual=[],pending=
 function calc(){const r={};for(const b of BASES)r[b]={start:+(S.start?.[b]||0),ORDER:0,SAMPLE:0,RETURN:0,RESTOCK:0,ADJUST:0,now:0};
   for(const o of orders.values())if(o.active&&r[o.base])r[o.base].ORDER-=o.rolls;
   for(const m of manual)if(r[m.base])r[m.base][m.type]+=m.rolls;
-  for(const b of BASES){const x=r[b];x.now=x.start+x.ORDER+x.SAMPLE+x.RETURN+x.RESTOCK+x.ADJUST}return r}
+  for(const b of BASES){const x=r[b];for(const k of["ORDER","SAMPLE","RETURN","RESTOCK","ADJUST"])x[k]=Math.round(x[k]*10)/10;x.now=Math.round((x.start+x.ORDER+x.SAMPLE+x.RETURN+x.RESTOCK+x.ADJUST)*10)/10}return r}
 const status=n=>n<0?"over":n<(+S.low||0)?"low":"";
 
 /* ---------- shelf ---------- */
@@ -193,15 +194,18 @@ async function readFiles(k,files){if(typeof XLSX==="undefined"){showPrev("The Ex
 function pick(row,names){const keys=Object.keys(row);for(const n of names){const h=keys.find(x=>low(x)===low(n));if(h)return h}return null}
 function addRows(k,fname,rows){if(!rows.length){showPrev(fname+" has no rows.");return}
   const h={};for(const c in COLS)h[c]=pick(rows[0],COLS[c]);
-  const miss=Object.keys(h).filter(c=>!h[c]);if(miss.length){showPrev(`${fname}: could not find column(s) ${miss.join(", ")}. Columns in this file: ${Object.keys(rows[0]).join(", ")}`);return}
+  const miss=Object.keys(h).filter(c=>!h[c]&&c!=="var");if(miss.length){showPrev(`${fname}: could not find column(s) ${miss.join(", ")}. Columns in this file: ${Object.keys(rows[0]).join(", ")}`);return}
   pending=pending||{lines:new Map(),files:[]};pending.files.push(STORES[k].label+": "+fname);
-  for(const r of rows){const oid=String(r[h.order]).trim(),sku=String(r[h.sku]).trim(),q=parseInt(r[h.qty])||0;if(!oid||!sku)continue;
-    const id=sid(`o_${k}_${oid}_${sku}`),cur=pending.lines.get(id);
-    pending.lines.set(id,{id,store:k,oid,sku,qty:(cur&&cur.fname===fname?cur.qty:0)+q,stat:String(r[h.status]).trim(),fname})}
+  for(const r of rows){const oid=String(r[h.order]).trim(),sku=String(r[h.sku]??"").trim(),vr=h.var?String(r[h.var]??"").trim():"",q=parseInt(r[h.qty])||0;if(!oid||(!sku&&!vr)||!q)continue;
+    const id=sid(`o_${k}_${oid}_${sku||vr}`),cur=pending.lines.get(id);
+    pending.lines.set(id,{id,store:k,oid,sku,var:vr,qty:(cur&&cur.fname===fname?cur.qty:0)+q,stat:String(r[h.status]).trim(),fname})}
   renderPrev()}
-function plan(l){const pf=STORES[l.store].pf,[base,pack]=parseSku(l.sku),ex=orders.get(l.id),rolls=l.qty*pack,s=low(l.stat);
-  if(!BASES.includes(base))return looksLakban(l.sku)?{a:"warn",t:"Lakban SKU written wrong — not counted",base,rolls}:{a:"ignore",t:"Not lakban",base,rolls};
-  if(ACTIVE[pf].some(x=>low(x)===s))return ex?.active?{a:"skip",t:"Already counted",base,rolls}:{a:"minus",t:"Deduct",base,rolls};
+function plan(l){const pf=STORES[l.store].pf,ex=orders.get(l.id),s=low(l.stat),fv=fromVar(l.var);let[base,pack]=parseSku(l.sku),note="";
+  if(!BASES.includes(base)){if(fv){[base,pack]=fv;note=l.sku?" · size read from variation (SKU wrong)":" · size read from variation (no SKU)"}
+    else return looksLakban(l.sku)?{a:"warn",t:"Lakban SKU written wrong — not counted",base,rolls:0}:{a:"ignore",t:"Not lakban",base,rolls:0}}
+  else if(fv&&fv[0]===base&&fv[1]!==pack){note=` · SKU says ${pack} m, variation says ${fv[1]} m — used variation`;pack=fv[1]}
+  const rolls=Math.round(l.qty*pack*10)/10;
+  if(ACTIVE[pf].some(x=>low(x)===s))return ex?.active?{a:"skip",t:"Already counted",base,rolls}:{a:"minus",t:"Deduct"+note,base,rolls};
   if(CANCEL[pf].some(x=>low(x)===s))return ex?.active?{a:"plus",t:"Cancelled → back to stock",base,rolls}:{a:"skip",t:"Cancelled, never counted",base,rolls};
   return{a:"skip",t:"Not paid / not counted yet",base,rolls}}
 function showPrev(m){$("preview").innerHTML=`<div class="msg">${esc(m)}</div>`}
@@ -211,7 +215,7 @@ function renderPrev(){if(!pending){$("preview").innerHTML="";return}
   const rank={warn:0,minus:1,plus:1,skip:2};L.sort((a,b)=>rank[a.a]-rank[b.a]);
   $("preview").innerHTML=`<div class="box"><div class="sum"><h2>Check before saving</h2><span class="mute small">${esc(pending.files.join(" · "))}</span></div>
   <div class="sum"><b>${ch.length} change${ch.length===1?"":"s"}</b><span class="mute">${L.length-ch.length-warn} skipped</span>${ign?`<span class="mute">${ign} non-lakban line${ign===1?"":"s"} ignored</span>`:""}${warn?`<span class="act warn">${warn} lakban SKU${warn===1?"":"s"} written wrong</span>`:""}${Object.entries(net).map(([b,n])=>`<span class="num act ${n<0?"minus":"plus"}">${esc(b)} ${n>0?"+":""}${n}</span>`).join("")}</div>
-  <div class="scroll" style="max-height:420px;overflow:auto"><table class="stack"><thead><tr><th>Store</th><th>Order</th><th>SKU</th><th class="r">Qty</th><th class="r">Meters</th><th>Status</th><th>Action</th></tr></thead><tbody>${L.map(l=>`<tr><td>${esc(STORES[l.store].label)}</td><td class="num">${esc(l.oid)}</td><td>${esc(l.sku)}</td><td class="r num">${l.qty}</td><td class="r num">${l.rolls}</td><td>${esc(l.stat)}</td><td class="act ${l.a}">${esc(l.t)}</td></tr>`).join("")}</tbody></table></div>
+  <div class="scroll" style="max-height:420px;overflow:auto"><table class="stack"><thead><tr><th>Store</th><th>Order</th><th>SKU</th><th class="r">Qty</th><th class="r">Meters</th><th>Status</th><th>Action</th></tr></thead><tbody>${L.map(l=>`<tr><td>${esc(STORES[l.store].label)}</td><td class="num">${esc(l.oid)}</td><td>${esc(l.sku||"—")}${l.var?`<div class="mute small">${esc(l.var)}</div>`:""}</td><td class="r num">${l.qty}</td><td class="r num">${l.rolls}</td><td>${esc(l.stat)}</td><td class="act ${l.a}">${esc(l.t)}</td></tr>`).join("")}</tbody></table></div>
   <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="apply" ${ch.length&&db&&S.start?"":"disabled"}>Save ${ch.length} change${ch.length===1?"":"s"} to stock</button><button class="btn" id="cancelp">Discard</button><span id="astat" class="mute small">${!S.start?"Set starting stock in Settings first.":""}</span></div></div>`;
   $("cancelp").onclick=()=>{pending=null;renderPrev()};
   $("apply").onclick=async()=>{const b=$("apply");b.disabled=true;
