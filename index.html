@@ -132,7 +132,7 @@ button,input,select{font:inherit;font-size:16px}button{cursor:pointer}
       <div style="margin-top:14px;display:flex;gap:10px;align-items:center"><button class="btn pri" type="submit">Save starting stock</button><span id="sstat" class="mute small"></span></div>
     </form>
     <form class="box" id="cform" autocomplete="off"><h2>Google Sheet connection</h2>
-      <p class="mute small">Paste the Web app URL and access key from the Apps Script setup (see README). Saved on this device only.</p>
+      <p class="mute small">Anyone with this page's link can <b>view</b> the stock. To upload orders or change anything, enter the access key here once on each device (saved on this device only).</p>
       <div class="f"><label for="capi">Web app URL</label><input id="capi" placeholder="https://script.google.com/macros/s/…/exec"></div>
       <div class="f"><label for="ckey">Access key</label><input id="ckey" type="password"></div>
       <div style="margin-top:14px;display:flex;gap:10px;align-items:center"><button class="btn pri" type="submit">Connect</button><span id="cstat" class="mute small"></span></div>
@@ -286,22 +286,25 @@ function render(){renderShelf();renderManual();renderHist();live();if(pending)re
 render();
 /* ---------- Google Sheet connection ---------- */
 const LS={get(k){try{return localStorage.getItem(k)||""}catch{return""}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-let API=LS.get("stock_api"),KEY=LS.get("stock_key");
+const DEFAULT_API="https://script.google.com/macros/s/AKfycbxZC-YhWadp97MLkhtQoBZKf8IY-aD_Z4HI0Qs_YLMiwua6yBQBKqZiHLMgOcIOnQqg/exec";
+let API=LS.get("stock_api")||DEFAULT_API,KEY=LS.get("stock_key"),canEdit=false;
 async function api(action,body={}){
+  if(action!=="load"&&action!=="check"&&!canEdit)throw new Error("View only — enter the access key in Settings to make changes");
   const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,key:KEY,...body})});
   let j;try{j=await r.json()}catch{throw new Error("No answer from the Google Sheet (check the Web app URL and that access is 'Anyone')")}
   if(!j.ok)throw new Error(j.error||"Server error");return j}
 const shelfMsg=m=>{$("shelf").innerHTML=`<div class="roll" style="grid-column:1/-1"><span>${esc(m)}</span></div>`};
 async function loadAll(){
-  if(!API||!KEY){db=null;shelfMsg("Not connected yet — open Settings and paste your Google Sheet Web app URL and access key.");document.querySelector('[data-t="set"]').click();return}
+  if(!API){db=null;shelfMsg("Not connected — open Settings and paste your Google Sheet Web app URL.");return}
   $("sync").textContent="Loading…";
   try{const j=await api("load");db=true;
     S={start:null,low:20,demo:false,...(j.settings||{})};orders=new Map(j.orders.map(o=>[o.id,o]));manual=j.manual;
-    fillSettings();loaded=true;render();$("sync").textContent="Updated "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
+    canEdit=false;if(KEY){try{await api("check");canEdit=true}catch{}}
+    fillSettings();loaded=true;render();$("sync").textContent=(canEdit?"Updated ":"View only · updated ")+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
   catch(e){db=null;$("sync").textContent="";shelfMsg("Can't load from the Google Sheet: "+e.message)}}
 $("capi").value=API;$("ckey").value=KEY;
 $("cform").addEventListener("submit",async e=>{e.preventDefault();API=$("capi").value.trim();KEY=$("ckey").value.trim();LS.set("stock_api",API);LS.set("stock_key",KEY);
-  $("cstat").textContent="Connecting…";await loadAll();$("cstat").textContent=db?"Connected.":"Not connected — check URL and key."});
+  $("cstat").textContent="Connecting…";await loadAll();$("cstat").textContent=!db?"Not connected — check the URL.":canEdit?"Connected — you can make changes.":KEY?"Wrong access key — view only.":"Connected — view only. Enter the access key to make changes."});
 $("refresh").onclick=loadAll;
 loadAll();
 }</script>
