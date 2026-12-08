@@ -160,6 +160,7 @@ const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,
 const low=s=>String(s).trim().toLowerCase();
 const parseSku=s=>{s=String(s??"").trim();const m=s.match(/^(\d+)\s*pcs-(.+)$/i);return m?[m[2],+m[1]]:[s,1]};
 const fromVar=v=>{v=low(v||"");const c=/biru/.test(v)?"Biru":/\babu/.test(v)?"Abu":null,w=v.match(/(20|50|100)\s*(?:cm)?\s*[x*]/),L=v.match(/[x*]\s*(\d+(?:[.,]\d+)?)\s*m\b/);return c&&w&&L?[`${c}-${w[1]}cm`,parseFloat(L[1].replace(",","."))]:null};
+const SUB={"Abu-100cm":"Biru-100cm"}; // not stocked: orders are sent as this item
 const looksLakban=s=>/\b(abu|biru)\b|\d+\s*cm|pcs-/i.test(String(s||""));
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const sid=s=>s.replace(/[^A-Za-z0-9_-]/g,"_").slice(0,140);
@@ -178,7 +179,7 @@ function rollSvg(b){const[c,w]=b.split("-"),W={"20cm":34,"50cm":58,"100cm":92}[w
   return `<svg viewBox="0 0 130 76" aria-hidden="true"><ellipse cx="65" cy="70" rx="${W/2+14}" ry="4" fill="rgba(0,0,0,.25)"/><rect x="${x}" y="10" width="${W}" height="56" fill="${fill}"/><rect x="${x}" y="10" width="${W}" height="8" fill="rgba(255,255,255,.35)"/><ellipse cx="${x+W}" cy="38" rx="12" ry="28" fill="${dark}"/><ellipse cx="${x+W}" cy="38" rx="5" ry="12" fill="#e9e2d0"/><ellipse cx="${x}" cy="38" rx="12" ry="28" fill="${fill}"/></svg>`}
 function renderShelf(){const r=calc();if(!S.start){$("shelf").innerHTML=`<div class="roll" style="grid-column:1/-1"><span>No starting stock yet — open Settings and enter your stock in meters.</span></div>`;$("grand").textContent="–";return}
   $("grand").textContent=BASES.reduce((a,b)=>a+r[b].now,0).toLocaleString();
-  $("shelf").innerHTML=BASES.map(b=>{const x=r[b],st=status(x.now),mx=Math.max(x.start+x.RESTOCK+x.RETURN,x.now,1);
+  $("shelf").innerHTML=BASES.map(b=>{if(SUB[b])return `<div class="roll">${rollSvg(b)}<div class="nm">${esc(b.replace("-"," · "))}</div><div class="small" style="opacity:.85">Not stocked — orders are sent as ${esc(SUB[b].replace("-"," "))}</div></div>`;const x=r[b],st=status(x.now),mx=Math.max(x.start+x.RESTOCK+x.RETURN,x.now,1);
     return `<div class="roll">${rollSvg(b)}<div class="nm">${esc(b.replace("-"," · "))}${st?`<span class="tag ${st}">${st==="over"?"Oversold":"Low"}</span>`:""}</div><div class="ct num">${x.now.toLocaleString()} <small>m</small></div><div class="meter"><i style="width:${Math.max(0,Math.min(100,x.now/mx*100))}%"></i></div></div>`}).join("");
   $("demo").textContent=S.note||"Demo starting numbers. Put your real stock in Settings before the first real upload.";$("demo").style.display=S.demo?"block":"none"}
 
@@ -204,6 +205,7 @@ function plan(l){const pf=STORES[l.store].pf,ex=orders.get(l.id),s=low(l.stat),f
   if(!BASES.includes(base)){if(fv){[base,pack]=fv;note=l.sku?" · size read from variation (SKU wrong)":" · size read from variation (no SKU)"}
     else return looksLakban(l.sku)?{a:"warn",t:"Lakban SKU written wrong — not counted",base,rolls:0}:{a:"ignore",t:"Not lakban",base,rolls:0}}
   else if(fv&&fv[0]===base&&fv[1]!==pack){note=` · SKU says ${pack} m, variation says ${fv[1]} m — used variation`;pack=fv[1]}
+  if(SUB[base]){note+=` · ${base} not stocked, sent as ${SUB[base]}`;base=SUB[base]}
   const rolls=Math.round(l.qty*pack*10)/10;
   if(ACTIVE[pf].some(x=>low(x)===s))return ex?.active?{a:"skip",t:"Already counted",base,rolls}:{a:"minus",t:"Deduct"+note,base,rolls};
   if(CANCEL[pf].some(x=>low(x)===s))return ex?.active?{a:"plus",t:"Cancelled → back to stock",base,rolls}:{a:"skip",t:"Cancelled, never counted",base,rolls};
@@ -234,7 +236,7 @@ $("types").innerHTML=Object.entries(TYPES).map(([k,v])=>`<button type="button" d
 $("types").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;mtype=b.dataset.k;for(const x of $("types").children)x.setAttribute("aria-pressed",x===b);$("signf").hidden=mtype!=="ADJUST";live()});
 $("msku").innerHTML=[1,2,5,10,30].map(p=>`<optgroup label="${p===1?"Single roll":p+" Pcs bundle"}">${SKUS.filter(s=>parseSku(s)[1]===p).sort().map(s=>`<option>${s}</option>`).join("")}</optgroup>`).join("");
 $("mdate").value=today();
-const mrolls=()=>{const[b,p]=parseSku($("msku").value),q=Math.max(0,parseInt($("mqty").value)||0),s=TYPES[mtype].s||+$("msign").value;return{b,r:q*p*s}};
+const mrolls=()=>{let[b,p]=parseSku($("msku").value);b=SUB[b]||b;const q=Math.max(0,parseInt($("mqty").value)||0),s=TYPES[mtype].s||+$("msign").value;return{b,r:q*p*s}};
 function live(){const{b,r}=mrolls(),x=calc()[b];$("mlive").innerHTML=`<b class="act ${r<0?"minus":"plus"} num">${r>0?"+":""}${r} m</b> ${esc(b)} · stock ${x?x.now:"–"} → <b class="num">${x?x.now+r:"–"}</b>`}
 for(const id of["msku","mqty","msign"])$(id).addEventListener("input",live);
 $("mform").addEventListener("submit",async e=>{e.preventDefault();const{b,r}=mrolls();
