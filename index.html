@@ -43,10 +43,10 @@ button,input,select{font:inherit;font-size:16px}button{cursor:pointer}
 </style>
 <header class="band top"><div class="wrap">
   <div class="head">
-    <div><h1>Waterproof tape stock</h1><div class="sub">Shopee uroof.id · Shopee homebox7 · TikTok Shop — one shared count · <button id="refresh" style="background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;min-height:32px;padding:0 10px;font-size:14px">Refresh</button> <span id="sync" class="small"></span></div></div>
-    <div class="tot"><b class="num" id="grand">–</b><span>rolls in stock (1 roll = 1 M)</span></div>
+    <div><h1>Waterproof tape stock</h1><div class="sub">Shopee uroof.id · homebox7 · SevenBlue · TikTok Shop — one shared count · <button id="refresh" style="background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;min-height:32px;padding:0 10px;font-size:14px">Refresh</button> <span id="sync" class="small"></span></div></div>
+    <div class="tot"><b class="num" id="grand">–</b><span>meters in stock (one 30M roll = 30)</span></div>
   </div>
-  <div class="demo" id="demo">Demo starting numbers. Put your real roll counts in Settings before the first real upload.</div>
+  <div class="demo" id="demo"></div>
   <div class="shelf" id="shelf"><div class="roll"><span>Loading stock…</span></div></div>
 </div></header>
 
@@ -57,12 +57,12 @@ button,input,select{font:inherit;font-size:16px}button{cursor:pointer}
 .pane{display:none}.pane.on{display:block}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
-.stores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}@media(max-width:700px){.stores{grid-template-columns:minmax(0,1fr)}}
+.stores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}@media(max-width:980px){.stores{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.stores{grid-template-columns:minmax(0,1fr)}}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;background:var(--card);transition:border-color .2s}
 .drop.hot{border-color:var(--blue2)}.drop b{display:block}.drop .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 .drop label.btn{display:inline-flex;align-items:center}
 .drop input{position:absolute;opacity:0;width:1px;height:1px}
-.act{font-weight:600}.act.minus{color:var(--red)}.act.plus{color:var(--ok)}.act.skip{color:var(--mute);font-weight:500}
+.act{font-weight:600}.act.minus{color:var(--red)}.act.plus{color:var(--ok)}.act.skip{color:var(--mute);font-weight:500}.act.warn{color:#b26a00}
 .sum{display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .msg{padding:10px 12px;border-radius:8px;background:light-dark(#fff6d6,#3a3010);margin:10px 0;font-size:14px}
 </style>
@@ -103,7 +103,7 @@ button,input,select{font:inherit;font-size:16px}button{cursor:pointer}
         <div class="f"><label for="mqty">Quantity</label><input id="mqty" type="number" inputmode="numeric" min="1" value="1"></div>
         <div class="f"><label for="mdate">Date</label><input id="mdate" type="date"></div>
       </div>
-      <div class="f" id="signf" hidden><label for="msign">Correction</label><select id="msign"><option value="-1">Remove rolls (damaged, lost)</option><option value="1">Add rolls (found, recount)</option></select></div>
+      <div class="f" id="signf" hidden><label for="msign">Correction</label><select id="msign"><option value="-1">Remove meters (damaged, lost)</option><option value="1">Add meters (found, recount)</option></select></div>
       <div class="f"><label for="mnote">Note</label><input id="mnote" placeholder="e.g. sample for @affiliator, return order 2412…"></div>
       <div class="live" id="mlive"></div>
       <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" id="madd" type="submit">Save entry</button><span id="mstat" class="mute small"></span></div>
@@ -126,9 +126,9 @@ button,input,select{font:inherit;font-size:16px}button{cursor:pointer}
 <section class="pane" id="p-set">
   <div class="grid2">
     <form class="box" id="sform"><h2>Starting stock</h2>
-      <p class="mute small">Your physical roll count on the day you start using this page. Every order and entry is counted from here.</p>
+      <p class="mute small">Your physical stock in <b>meters</b> on the day you start counting: number of 30M rolls × 30, plus any loose meters. Every order and entry is counted from here.</p>
       <div id="sinputs" class="frow"></div>
-      <div class="f"><label for="slow">Low-stock warning below (rolls)</label><input id="slow" type="number" min="0"></div>
+      <div class="f"><label for="slow">Low-stock warning below (meters)</label><input id="slow" type="number" min="0"></div>
       <div style="margin-top:14px;display:flex;gap:10px;align-items:center"><button class="btn pri" type="submit">Save starting stock</button><span id="sstat" class="mute small"></span></div>
     </form>
     <form class="box" id="cform" autocomplete="off"><h2>Google Sheet connection</h2>
@@ -141,7 +141,7 @@ button,input,select{font:inherit;font-size:16px}button{cursor:pointer}
       <p class="mute small">Deletes every counted order and manual entry (for example after testing with sample files). Starting stock stays.</p>
       <button class="btn" id="wipe">Delete all orders &amp; entries</button> <span id="wstat" class="mute small"></span>
       <h2 style="margin-top:24px">How SKUs are read</h2>
-      <p class="mute small">“5Pcs-Biru-50cm” = 5 rolls of Biru-50cm. “Abu-20cm” = 1 roll. The SKU in each store must match these 30 codes exactly; anything else is listed as “Unknown SKU” and not counted.</p>
+      <p class="mute small">“5Pcs-Biru-50cm” = 5 m of Biru-50cm. “Abu-20cm” = 1 m. Only lakban SKUs are counted. Other products (gloves, cables, cloths…) are ignored automatically. A SKU that looks like lakban but is written wrong is flagged so you can fix it in the store.</p>
     </div>
   </div>
 </section>
@@ -151,7 +151,7 @@ button,input,select{font:inherit;font-size:16px}button{cursor:pointer}
 <script>{
 const SKUS=["Abu-20cm","Biru-20cm","Biru-50cm","Abu-50cm","Biru-100cm","Abu-100cm","2Pcs-Biru-50cm","2Pcs-Biru-20cm","2Pcs-Biru-100cm","2Pcs-Abu-50cm","2Pcs-Abu-20cm","2Pcs-Abu-100cm","5Pcs-Biru-50cm","5Pcs-Biru-20cm","5Pcs-Biru-100cm","5Pcs-Abu-50cm","5Pcs-Abu-20cm","5Pcs-Abu-100cm","10Pcs-Biru-50cm","10Pcs-Biru-20cm","10Pcs-Biru-100cm","10Pcs-Abu-50cm","10Pcs-Abu-20cm","10Pcs-Abu-100cm","30Pcs-Biru-50cm","30Pcs-Biru-20cm","30Pcs-Biru-100cm","30Pcs-Abu-50cm","30Pcs-Abu-20cm","30Pcs-Abu-100cm"];
 const BASES=["Abu-20cm","Abu-50cm","Abu-100cm","Biru-20cm","Biru-50cm","Biru-100cm"];
-const STORES={shopee_uroof:{label:"Shopee · uroof.id",pf:"shopee"},shopee_homebox7:{label:"Shopee · homebox7",pf:"shopee"},tiktok_homebox:{label:"TikTok Shop",pf:"tiktok"}};
+const STORES={shopee_uroof:{label:"Shopee · uroof.id",pf:"shopee"},shopee_homebox7:{label:"Shopee · homebox7",pf:"shopee"},shopee_sevenblue:{label:"Shopee · SevenBlue",pf:"shopee"},tiktok_homebox:{label:"TikTok Shop",pf:"tiktok"}};
 const COLS={order:["No. Pesanan","Order ID","Order No."],status:["Status Pesanan","Order Status","Order Substatus"],sku:["Nomor Referensi SKU","Seller SKU","SKU Induk","SKU"],qty:["Jumlah","Quantity","Qty"]};
 const ACTIVE={shopee:["Perlu Dikirim","Dikirim","Sedang Dikirim","Selesai","Pengembalian Dana/Barang"],tiktok:["Awaiting Shipment","Awaiting Collection","To ship","Shipped","In Transit","Delivered","Completed","Returned"]};
 const CANCEL={shopee:["Batal","Dibatalkan"],tiktok:["Cancelled","Canceled"]};
@@ -159,6 +159,7 @@ const TYPES={SAMPLE:{l:"Sample",d:"to affiliator",s:-1},RETURN:{l:"Return",d:"pa
 const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const low=s=>String(s).trim().toLowerCase();
 const parseSku=s=>{s=String(s??"").trim();const m=s.match(/^(\d+)\s*pcs-(.+)$/i);return m?[m[2],+m[1]]:[s,1]};
+const looksLakban=s=>/\b(abu|biru)\b|\d+\s*cm|pcs-/i.test(String(s||""));
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const sid=s=>s.replace(/[^A-Za-z0-9_-]/g,"_").slice(0,140);
 
@@ -174,11 +175,11 @@ const status=n=>n<0?"over":n<(+S.low||0)?"low":"";
 /* ---------- shelf ---------- */
 function rollSvg(b){const[c,w]=b.split("-"),W={"20cm":34,"50cm":58,"100cm":92}[w],fill=c==="Abu"?"#9aa3ab":"#3d86e0",dark=c==="Abu"?"#6f7880":"#1f5fae",x=(120-W)/2+6;
   return `<svg viewBox="0 0 130 76" aria-hidden="true"><ellipse cx="65" cy="70" rx="${W/2+14}" ry="4" fill="rgba(0,0,0,.25)"/><rect x="${x}" y="10" width="${W}" height="56" fill="${fill}"/><rect x="${x}" y="10" width="${W}" height="8" fill="rgba(255,255,255,.35)"/><ellipse cx="${x+W}" cy="38" rx="12" ry="28" fill="${dark}"/><ellipse cx="${x+W}" cy="38" rx="5" ry="12" fill="#e9e2d0"/><ellipse cx="${x}" cy="38" rx="12" ry="28" fill="${fill}"/></svg>`}
-function renderShelf(){const r=calc();if(!S.start){$("shelf").innerHTML=`<div class="roll" style="grid-column:1/-1"><span>No starting stock yet — open Settings and enter your roll counts.</span></div>`;$("grand").textContent="–";return}
+function renderShelf(){const r=calc();if(!S.start){$("shelf").innerHTML=`<div class="roll" style="grid-column:1/-1"><span>No starting stock yet — open Settings and enter your stock in meters.</span></div>`;$("grand").textContent="–";return}
   $("grand").textContent=BASES.reduce((a,b)=>a+r[b].now,0).toLocaleString();
   $("shelf").innerHTML=BASES.map(b=>{const x=r[b],st=status(x.now),mx=Math.max(x.start+x.RESTOCK+x.RETURN,x.now,1);
-    return `<div class="roll">${rollSvg(b)}<div class="nm">${esc(b.replace("-"," · "))}${st?`<span class="tag ${st}">${st==="over"?"Oversold":"Low"}</span>`:""}</div><div class="ct num">${x.now.toLocaleString()} <small>rolls</small></div><div class="meter"><i style="width:${Math.max(0,Math.min(100,x.now/mx*100))}%"></i></div></div>`}).join("");
-  $("demo").style.display=S.demo?"block":"none"}
+    return `<div class="roll">${rollSvg(b)}<div class="nm">${esc(b.replace("-"," · "))}${st?`<span class="tag ${st}">${st==="over"?"Oversold":"Low"}</span>`:""}</div><div class="ct num">${x.now.toLocaleString()} <small>m</small></div><div class="meter"><i style="width:${Math.max(0,Math.min(100,x.now/mx*100))}%"></i></div></div>`}).join("");
+  $("demo").textContent=S.note||"Demo starting numbers. Put your real stock in Settings before the first real upload.";$("demo").style.display=S.demo?"block":"none"}
 
 /* ---------- upload ---------- */
 $("stores").innerHTML=Object.entries(STORES).map(([k,v])=>`<div class="drop" data-s="${k}"><b>${esc(v.label)}</b><span class="mute small">drop file here</span><div class="row"><label class="btn" for="f-${k}">Choose file</label><input type="file" id="f-${k}" accept=".xlsx,.xls,.csv" multiple><button class="btn" type="button" data-demo="${k}">Sample file</button></div></div>`).join("");
@@ -199,18 +200,18 @@ function addRows(k,fname,rows){if(!rows.length){showPrev(fname+" has no rows.");
     pending.lines.set(id,{id,store:k,oid,sku,qty:(cur&&cur.fname===fname?cur.qty:0)+q,stat:String(r[h.status]).trim(),fname})}
   renderPrev()}
 function plan(l){const pf=STORES[l.store].pf,[base,pack]=parseSku(l.sku),ex=orders.get(l.id),rolls=l.qty*pack,s=low(l.stat);
-  if(!BASES.includes(base))return{a:"skip",t:"Unknown SKU",base,rolls};
+  if(!BASES.includes(base))return looksLakban(l.sku)?{a:"warn",t:"Lakban SKU written wrong — not counted",base,rolls}:{a:"ignore",t:"Not lakban",base,rolls};
   if(ACTIVE[pf].some(x=>low(x)===s))return ex?.active?{a:"skip",t:"Already counted",base,rolls}:{a:"minus",t:"Deduct",base,rolls};
   if(CANCEL[pf].some(x=>low(x)===s))return ex?.active?{a:"plus",t:"Cancelled → back to stock",base,rolls}:{a:"skip",t:"Cancelled, never counted",base,rolls};
   return{a:"skip",t:"Not paid / not counted yet",base,rolls}}
 function showPrev(m){$("preview").innerHTML=`<div class="msg">${esc(m)}</div>`}
 function renderPrev(){if(!pending){$("preview").innerHTML="";return}
-  const L=[...pending.lines.values()].map(l=>({...l,...plan(l)})),ch=L.filter(l=>l.a!=="skip");
+  const all=[...pending.lines.values()].map(l=>({...l,...plan(l)})),ign=all.filter(l=>l.a==="ignore").length,L=all.filter(l=>l.a!=="ignore"),ch=L.filter(l=>l.a==="minus"||l.a==="plus"),warn=L.filter(l=>l.a==="warn").length;
   const net={};for(const l of ch)net[l.base]=(net[l.base]||0)+(l.a==="minus"?-l.rolls:l.rolls);
-  L.sort((a,b)=>(a.a==="skip")-(b.a==="skip"));
+  const rank={warn:0,minus:1,plus:1,skip:2};L.sort((a,b)=>rank[a.a]-rank[b.a]);
   $("preview").innerHTML=`<div class="box"><div class="sum"><h2>Check before saving</h2><span class="mute small">${esc(pending.files.join(" · "))}</span></div>
-  <div class="sum"><b>${ch.length} change${ch.length===1?"":"s"}</b><span class="mute">${L.length-ch.length} skipped</span>${Object.entries(net).map(([b,n])=>`<span class="num act ${n<0?"minus":"plus"}">${esc(b)} ${n>0?"+":""}${n}</span>`).join("")}</div>
-  <div class="scroll" style="max-height:420px;overflow:auto"><table class="stack"><thead><tr><th>Store</th><th>Order</th><th>SKU</th><th class="r">Qty</th><th class="r">Rolls</th><th>Status</th><th>Action</th></tr></thead><tbody>${L.map(l=>`<tr><td>${esc(STORES[l.store].label)}</td><td class="num">${esc(l.oid)}</td><td>${esc(l.sku)}</td><td class="r num">${l.qty}</td><td class="r num">${l.rolls}</td><td>${esc(l.stat)}</td><td class="act ${l.a}">${esc(l.t)}</td></tr>`).join("")}</tbody></table></div>
+  <div class="sum"><b>${ch.length} change${ch.length===1?"":"s"}</b><span class="mute">${L.length-ch.length-warn} skipped</span>${ign?`<span class="mute">${ign} non-lakban line${ign===1?"":"s"} ignored</span>`:""}${warn?`<span class="act warn">${warn} lakban SKU${warn===1?"":"s"} written wrong</span>`:""}${Object.entries(net).map(([b,n])=>`<span class="num act ${n<0?"minus":"plus"}">${esc(b)} ${n>0?"+":""}${n}</span>`).join("")}</div>
+  <div class="scroll" style="max-height:420px;overflow:auto"><table class="stack"><thead><tr><th>Store</th><th>Order</th><th>SKU</th><th class="r">Qty</th><th class="r">Meters</th><th>Status</th><th>Action</th></tr></thead><tbody>${L.map(l=>`<tr><td>${esc(STORES[l.store].label)}</td><td class="num">${esc(l.oid)}</td><td>${esc(l.sku)}</td><td class="r num">${l.qty}</td><td class="r num">${l.rolls}</td><td>${esc(l.stat)}</td><td class="act ${l.a}">${esc(l.t)}</td></tr>`).join("")}</tbody></table></div>
   <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="apply" ${ch.length&&db&&S.start?"":"disabled"}>Save ${ch.length} change${ch.length===1?"":"s"} to stock</button><button class="btn" id="cancelp">Discard</button><span id="astat" class="mute small">${!S.start?"Set starting stock in Settings first.":""}</span></div></div>`;
   $("cancelp").onclick=()=>{pending=null;renderPrev()};
   $("apply").onclick=async()=>{const b=$("apply");b.disabled=true;
@@ -218,8 +219,11 @@ function renderPrev(){if(!pending){$("preview").innerHTML="";return}
     try{for(let i=0;i<rows.length;i+=400){$("astat").textContent=`Saving ${Math.min(i+400,rows.length)} / ${rows.length}…`;await api("saveOrders",{rows:rows.slice(i,i+400)});for(const r of rows.slice(i,i+400))orders.set(r.id,r)}
       pending=null;render();showPrev(`Saved ${rows.length} change${rows.length===1?"":"s"} to the Google Sheet. Stock updated above.`)}
     catch(e){$("astat").textContent="Save stopped: "+e.message+" — press Refresh, then try again.";b.disabled=false}}}
-function demoRows(k){const pf=STORES[k].pf,st=pf==="shopee"?["Perlu Dikirim","Perlu Dikirim","Dikirim","Batal","Belum Bayar"]:["Awaiting Shipment","Awaiting Shipment","Shipped","Cancelled","Unpaid"],pre=k==="tiktok_homebox"?"TT":k==="shopee_uroof"?"SPU":"SPH",out=[];
-  for(let i=0;i<8;i++){const sku=SKUS[(i*7+k.length)%24];out.push(pf==="shopee"?{"No. Pesanan":`${pre}DEMO${100+i}`,"Status Pesanan":st[i%5],"Nomor Referensi SKU":sku,"Jumlah":1+(i%3===0)}:{"Order ID":`${pre}DEMO${100+i}`,"Order Status":st[i%5],"Seller SKU":sku,"Quantity":1+(i%3===0)})}return out}
+function demoRows(k){const pf=STORES[k].pf,st=pf==="shopee"?["Perlu Dikirim","Perlu Dikirim","Dikirim","Batal","Belum Bayar"]:["Awaiting Shipment","Awaiting Shipment","Shipped","Cancelled","Unpaid"],pre={tiktok_homebox:"TT",shopee_uroof:"SPU",shopee_homebox7:"SPH",shopee_sevenblue:"SPS"}[k]||"X",out=[];
+  for(let i=0;i<8;i++){const sku=SKUS[(i*7+k.length)%24];out.push(pf==="shopee"?{"No. Pesanan":`${pre}DEMO${100+i}`,"Status Pesanan":st[i%5],"Nomor Referensi SKU":sku,"Jumlah":1+(i%3===0)}:{"Order ID":`${pre}DEMO${100+i}`,"Order Status":st[i%5],"Seller SKU":sku,"Quantity":1+(i%3===0)})}
+  const extra={shopee_sevenblue:[["Gym-g01-Black-M",1]],shopee_homebox7:[["",2]],shopee_uroof:[["10M-Biru-50cm",1]],tiktok_homebox:[]}[k]||[];
+  extra.forEach(([sku,q],j)=>out.push(pf==="shopee"?{"No. Pesanan":`${pre}DEMO${200+j}`,"Status Pesanan":"Perlu Dikirim","Nomor Referensi SKU":sku||"-","Jumlah":q}:{"Order ID":`${pre}DEMO${200+j}`,"Order Status":"Awaiting Shipment","Seller SKU":sku||"-","Quantity":q}));
+  return out}
 
 /* ---------- manual ---------- */
 $("types").innerHTML=Object.entries(TYPES).map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===mtype}">${v.l}<small>${v.d}</small></button>`).join("");
@@ -227,7 +231,7 @@ $("types").addEventListener("click",e=>{const b=e.target.closest("button");if(!b
 $("msku").innerHTML=[1,2,5,10,30].map(p=>`<optgroup label="${p===1?"Single roll":p+" Pcs bundle"}">${SKUS.filter(s=>parseSku(s)[1]===p).sort().map(s=>`<option>${s}</option>`).join("")}</optgroup>`).join("");
 $("mdate").value=today();
 const mrolls=()=>{const[b,p]=parseSku($("msku").value),q=Math.max(0,parseInt($("mqty").value)||0),s=TYPES[mtype].s||+$("msign").value;return{b,r:q*p*s}};
-function live(){const{b,r}=mrolls(),x=calc()[b];$("mlive").innerHTML=`<b class="act ${r<0?"minus":"plus"} num">${r>0?"+":""}${r} rolls</b> ${esc(b)} · stock ${x?x.now:"–"} → <b class="num">${x?x.now+r:"–"}</b>`}
+function live(){const{b,r}=mrolls(),x=calc()[b];$("mlive").innerHTML=`<b class="act ${r<0?"minus":"plus"} num">${r>0?"+":""}${r} m</b> ${esc(b)} · stock ${x?x.now:"–"} → <b class="num">${x?x.now+r:"–"}</b>`}
 for(const id of["msku","mqty","msign"])$(id).addEventListener("input",live);
 $("mform").addEventListener("submit",async e=>{e.preventDefault();const{b,r}=mrolls();
   if(!r){$("mstat").textContent="Enter a quantity above 0.";return}if(!db){$("mstat").textContent="Not connected — can't save.";return}
@@ -237,7 +241,7 @@ $("mform").addEventListener("submit",async e=>{e.preventDefault();const{b,r}=mro
   try{await api("addManual",{entry});manual.push(entry);render();
     $("mstat").textContent="Saved.";$("mnote").value="";$("mqty").value=1;live()}catch(err){$("mstat").textContent="Not saved: "+err.message}$("madd").disabled=false});
 function renderManual(){const L=[...manual].sort((a,b)=>b.ts-a.ts).slice(0,40);
-  $("mlist").innerHTML=L.length?`<table class="stack"><thead><tr><th>Date</th><th>Type</th><th>SKU</th><th class="r">Rolls</th><th>Note</th><th></th></tr></thead><tbody>${L.map(m=>`<tr><td class="num">${esc(m.date)}</td><td>${esc(TYPES[m.type]?.l||m.type)}</td><td>${esc(m.sku)} ×${esc(m.qty)}</td><td class="r num act ${m.rolls<0?"minus":"plus"}">${m.rolls>0?"+":""}${esc(m.rolls)}</td><td>${esc(m.note)}</td><td><button class="del" data-del="${esc(m.id)}">Delete</button></td></tr>`).join("")}</tbody></table>`:`<p class="mute">No samples, returns or restocks yet.</p>`}
+  $("mlist").innerHTML=L.length?`<table class="stack"><thead><tr><th>Date</th><th>Type</th><th>SKU</th><th class="r">Meters</th><th>Note</th><th></th></tr></thead><tbody>${L.map(m=>`<tr><td class="num">${esc(m.date)}</td><td>${esc(TYPES[m.type]?.l||m.type)}</td><td>${esc(m.sku)} ×${esc(m.qty)}</td><td class="r num act ${m.rolls<0?"minus":"plus"}">${m.rolls>0?"+":""}${esc(m.rolls)}</td><td>${esc(m.note)}</td><td><button class="del" data-del="${esc(m.id)}">Delete</button></td></tr>`).join("")}</tbody></table>`:`<p class="mute">No samples, returns or restocks yet.</p>`}
 $("mlist").addEventListener("click",async e=>{const b=e.target.closest("[data-del]");if(!b)return;
   if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Sure?";setTimeout(()=>{b.classList.remove("sure");b.textContent="Delete"},3000);return}
   b.disabled=true;try{await api("deleteManual",{id:b.dataset.del});manual=manual.filter(m=>m.id!==b.dataset.del);render()}catch(err){b.textContent="Failed";b.disabled=false}});
@@ -250,7 +254,7 @@ function sumRows(){const r=calc();return BASES.map(b=>({Item:b,Start:r[b].start,
 function renderHist(){const rows=sumRows(),cols=Object.keys(rows[0]),tot=cols.slice(1).map(c=>rows.reduce((a,r)=>a+r[c],0));
   $("hsum").innerHTML=`<table><thead><tr>${cols.map((c,i)=>`<th class="${i?"r":""}">${c}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map((c,i)=>`<td class="${i?"r num":""}">${i===cols.length-1?`<b>${esc(r[c])}</b>`:esc(r[c])}</td>`).join("")}</tr>`).join("")}<tr><td><b>Total</b></td>${tot.map(t=>`<td class="r num"><b>${t}</b></td>`).join("")}</tr></tbody></table>`;
   const fi=$("hitem").value,ft=$("htype").value,L=moves().filter(m=>(!fi||m.base===fi)&&(!ft||m.type===ft)),sh=L.slice(0,200);
-  $("hlist").innerHTML=L.length?`<table class="stack"><thead><tr><th>Date</th><th>Type</th><th>Source</th><th>Order / note</th><th>SKU</th><th class="r">Rolls</th></tr></thead><tbody>${sh.map(m=>`<tr><td class="num">${esc(m.date)}</td><td>${esc(m.type)}</td><td>${esc(m.src)}</td><td>${esc(m.ref)}</td><td>${esc(m.sku)}</td><td class="r num act ${m.rolls<0?"minus":m.rolls>0?"plus":"skip"}">${m.rolls>0?"+":""}${m.rolls}</td></tr>`).join("")}</tbody></table>${L.length>200?`<p class="mute small">Showing newest 200 of ${L.length}. The download has all of them.</p>`:""}`:`<p class="mute">Nothing recorded yet.</p>`}
+  $("hlist").innerHTML=L.length?`<table class="stack"><thead><tr><th>Date</th><th>Type</th><th>Source</th><th>Order / note</th><th>SKU</th><th class="r">Meters</th></tr></thead><tbody>${sh.map(m=>`<tr><td class="num">${esc(m.date)}</td><td>${esc(m.type)}</td><td>${esc(m.src)}</td><td>${esc(m.ref)}</td><td>${esc(m.sku)}</td><td class="r num act ${m.rolls<0?"minus":m.rolls>0?"plus":"skip"}">${m.rolls>0?"+":""}${m.rolls}</td></tr>`).join("")}</tbody></table>${L.length>200?`<p class="mute small">Showing newest 200 of ${L.length}. The download has all of them.</p>`:""}`:`<p class="mute">Nothing recorded yet.</p>`}
 $("hitem").onchange=$("htype").onchange=renderHist;
 $("hexp").onclick=()=>{try{if(typeof XLSX==="undefined")throw new Error("Excel writer didn't load — use Copy");
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sumRows()),"Total Stock");XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(moves().map(({ts,...m})=>m)),"Movements");
