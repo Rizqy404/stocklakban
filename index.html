@@ -206,7 +206,7 @@ function addRows(k,fname,rows){if(!rows.length){showPrev(fname+" has no rows.");
 function plan(l){const pf=STORES[l.store].pf,ex=orders.get(l.id),s=low(l.stat),fv=fromVar(l.var);let[base,pack]=parseSku(l.sku),note="";
   if(!BASES.includes(base)){if(fv){[base,pack]=fv;note=l.sku?" · size read from variation (SKU wrong)":" · size read from variation (no SKU)"}
     else return looksLakban(l.sku)?{a:"warn",t:"Lakban SKU written wrong — not counted",base,rolls:0}:{a:"ignore",t:"Not lakban",base,rolls:0}}
-  else if(fv&&fv[0]===base&&fv[1]!==pack){note=` · SKU says ${pack} m, variation says ${fv[1]} m — used variation`;pack=fv[1]}
+  else if(fv&&(fv[0]!==base||fv[1]!==pack)){note=` · SKU says ${base} ×${pack} m, variation says ${fv[0]} ×${fv[1]} m — used variation`;[base,pack]=fv}
   if(SUB[base]){note+=` · ${base} not stocked, sent as ${SUB[base]}`;base=SUB[base]}
   const rolls=Math.round(l.qty*pack*10)/10;
   if(S.since&&l.dt&&l.dt<S.since&&!ex)return{a:"skip",t:`Before stock count (${l.dt})`,base,rolls};
